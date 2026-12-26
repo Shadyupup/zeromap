@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "ZeroMap 零元地图 — Google Maps 免费资源雷达",
+  "version": "1.0.0",
+  "description": "在 Google Maps 网页版中实时叠加周围免费的衣食住行点位（Costco试吃、社区冰箱、教堂热饭、图书馆免费门票、公益衣物等）。",
+  "permissions": ["sidePanel", "tabs"],
+  "host_permissions": [
+    "https://www.google.com/maps/*",
+    "http://127.0.0.1:8787/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "打开 ZeroMap 零元地图侧边栏"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.google.com/maps/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

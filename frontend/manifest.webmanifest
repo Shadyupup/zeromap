@@ -1,0 +1,17 @@
+{
+  "name": "ZeroMap 零元地图 — 免费衣食住行开源公益地图",
+  "short_name": "ZeroMap",
+  "description": "输入任意美国地址，发现身边的免费食物、公共果树、免费衣物、庇护所、图书馆福利与2026社保补贴资格。",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F4",
+  "theme_color": "#163A2E",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='44' fill='%23163A2E'/><text x='50%25' y='55%25' text-anchor='middle' dominant-baseline='middle' fill='%2310B981' font-family='Arial' font-weight='800' font-size='86'>$0</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
