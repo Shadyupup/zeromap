@@ -1,18 +1,29 @@
 {
   "manifest_version": 3,
-  "name": "ZeroMap 零元地图 — Google Maps 免费资源雷达",
+  "name": "ZeroMap — Free Food, Fruit Trees & Perks on Google Maps",
+  "short_name": "ZeroMap",
   "version": "1.0.0",
-  "description": "在 Google Maps 网页版中实时叠加周围免费的衣食住行点位（Costco试吃、社区冰箱、教堂热饭、图书馆免费门票、公益衣物等）。",
-  "permissions": ["sidePanel", "tabs"],
+  "description": "Discover free food pantries, store samples, public fruit trees, libraries & mutual aid right inside Google Maps via a live Side Panel.",
+  "homepage_url": "https://shadyupup.github.io/zeromap/",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": ["sidePanel"],
   "host_permissions": [
-    "https://www.google.com/maps/*",
-    "https://shadyupup.github.io/*"
+    "https://www.google.com/maps/*"
   ],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "打开 ZeroMap 零元地图侧边栏"
+    "default_title": "Open ZeroMap Free Resource Radar",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   },
   "side_panel": {
     "default_path": "sidepanel.html"
