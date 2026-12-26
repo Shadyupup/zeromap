@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23163A2E'/><text x='50%25' y='56%25' text-anchor='middle' dominant-baseline='middle' fill='white' font-family='Arial' font-weight='800' font-size='28'>$0</text></svg>" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <meta name="theme-color" content="#163A2E" />
+  <title>ZeroMap 零元地图 — 美国衣食住行免费资源开源公益地图</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge">$0</div>
+        <div class="brand-text">
+          <span class="brand-title">ZeroMap <small data-i18n="subtitle">零元地图</small></span>
+          <span class="brand-tagline" data-i18n="tagline">输入美国地址，秒查身边免费衣食住行</span>
+        </div>
+      </div>
+
+      <form id="searchForm" class="search-bar" autocomplete="off">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </span>
+        <input
+          id="addressInput"
+          type="text"
+          placeholder="输入任意美国门牌地址、邮编或城市（自动联想）"
+          data-i18n-placeholder="searchPlaceholder"
+          value="Los Angeles"
+        />
+        <button type="button" id="geoBtn" class="icon-btn" title="使用当前定位" data-i18n-title="useLocation">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        </button>
+        <button type="submit" class="search-submit" data-i18n="searchBtn">搜免费</button>
+        <div id="suggestDropdown" class="suggest-dropdown hidden" role="listbox"></div>
+      </form>
+
+      <div class="top-actions">
+        <button id="benefitsBtn" class="ghost-btn highlight-btn" title="2026免费医保/食品券/水电折扣/保障房30秒自测">
+          <span>🛡️</span> <span data-i18n="benefitsNav">补贴自测</span>
+        </button>
+        <button id="supportBtn" class="ghost-btn support-btn" title="开源公益与小额月捐/App支持">
+          <span>❤️</span> <span data-i18n="supportNav">支持开源</span>
+        </button>
+        <button id="exportKmlBtn" class="ghost-btn" title="导出 KML 图层导入 Google My Maps" data-i18n-title="exportKmlTitle">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span data-i18n="exportKml">导出 Google Maps</span>
+        </button>
+        <button id="addSpotBtn" class="primary-btn">
+          <span>+</span> <span data-i18n="submitSpot">报料点位</span>
+        </button>
+        <button id="langToggle" class="lang-btn" title="Switch Language">EN</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Sidebar / Mobile Bottom Sheet -->
+      <aside id="sidebar" class="sidebar">
+        <div class="sheet-handle-wrap" id="sheetHandle">
+          <div class="sheet-handle"></div>
+          <span class="sheet-close-hint" data-i18n="backToMap">收起看地图 ↓</span>
+        </div>
+
+        <!-- Category & Filter Controls -->
+        <div class="panel-controls">
+          <!-- Category Pills (衣食住行 + 公共宝藏) -->
+          <div class="cat-row" id="categoryBar">
+            <button class="cat-pill active" data-cat="all">
+              <span data-i18n="catAll">全部</span> <em class="count" data-count="all">0</em>
+            </button>
+            <button class="cat-pill" data-cat="food">
+              🍔 <span data-i18n="catFood">食</span> <em class="count" data-count="food">0</em>
+            </button>
+            <button class="cat-pill" data-cat="forage">
+              🍊 <span data-i18n="catForage">摘水果</span> <em class="count" data-count="forage">0</em>
+            </button>
+            <button class="cat-pill" data-cat="clothing">
+              👕 <span data-i18n="catClothing">衣</span> <em class="count" data-count="clothing">0</em>
+            </button>
+            <button class="cat-pill" data-cat="housing">
+              🏠 <span data-i18n="catHousing">住</span> <em class="count" data-count="housing">0</em>
+            </button>
+            <button class="cat-pill" data-cat="transit">
+              🚌 <span data-i18n="catTransit">行</span> <em class="count" data-count="transit">0</em>
+            </button>
+            <button class="cat-pill" data-cat="public">
+              📚 <span data-i18n="catPublic">公共宝藏</span> <em class="count" data-count="public">0</em>
+            </button>
+          </div>
+
+          <!-- Moral Tier Filter + Threshold + Radius -->
+          <div class="subfilter-row">
+            <div class="tier-tabs" id="tierBar">
+              <button class="tier-btn active" data-tier="all" data-i18n="tierAll">全层级</button>
+              <button class="tier-btn tier-perk" data-tier="perk">🟢 <span data-i18n="tierPerk">羊毛福利</span></button>
+              <button class="tier-btn tier-sharing" data-tier="sharing">🟡 <span data-i18n="tierSharing">社区共享</span></button>
+              <button class="tier-btn tier-aid" data-tier="aid">🔵 <span data-i18n="tierAid">公益救助</span></button>
+            </div>
+
+            <div class="meta-toggles">
+              <label class="toggle-chip">
+                <input type="checkbox" id="zeroOnlyToggle" />
+                <span data-i18n="zeroOnly">仅看零门槛</span>
+              </label>
+              <select id="radiusSelect" class="radius-select" aria-label="Search Radius">
+                <option value="2">2 mi</option>
+                <option value="5" selected>5 mi</option>
+                <option value="10">10 mi</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Location & Data Status Banner -->
+          <div class="status-strip" id="statusStrip">
+            <span id="locationSummary">正在定位并抓取真实免费点位...</span>
+            <span class="source-dots" id="sourceDots"></span>
+          </div>
+        </div>
+
+        <!-- Scrollable Spot Cards + Local Radar -->
+        <div class="list-scroll" id="spotListWrap">
+          <div id="spotList" class="spot-list"></div>
+
+          <!-- External Ecosystem Radar -->
+          <section class="radar-box" id="radarSection">
+            <div class="radar-head">
+              <h3 data-i18n="radarTitle">📡 同城碎片免费雷达（一键直达外部社区）</h3>
+              <p data-i18n="radarSub">已自动锁定当前城市，补齐邻里赠物、公共果树与带餐活动</p>
+            </div>
+            <div id="radarLinks" class="radar-grid"></div>
+          </section>
+
+          <footer class="list-footer">
+            <span data-i18n="attribution">实时数据源：Feed America (27.5万+公益站) · OpenStreetMap · 2026商超福利引擎 · 社区打卡</span>
+          </footer>
+        </div>
+      </aside>
+
+      <!-- Map Canvas -->
+      <section class="map-stage" id="mapStage">
+        <div id="map"></div>
+
+        <!-- Floating Map Legend -->
+        <div class="map-legend" id="mapLegend">
+          <span><i class="dot dot-perk"></i> <em data-i18n="legendPerk">羊毛与公共福利</em></span>
+          <span><i class="dot dot-sharing"></i> <em data-i18n="legendSharing">社区共享反浪费</em></span>
+          <span><i class="dot dot-aid"></i> <em data-i18n="legendAid">公益救助通道</em></span>
+        </div>
+
+        <!-- Search This Map Area Button (like Google Maps / Airbnb) -->
+        <button id="searchAreaBtn" class="search-area-btn hidden">
+          🔍 <span data-i18n="searchThisArea">搜索当前地图区域</span>
+        </button>
+
+        <!-- Pick-on-Map Helper Banner -->
+        <div id="pickBanner" class="pick-banner hidden">
+          <span data-i18n="pickHint">📍 请在地图上点击你要报料的免费点位位置</span>
+          <button id="cancelPickBtn" class="mini-btn" data-i18n="cancel">取消</button>
+        </div>
+
+        <!-- Route Planner Tray -->
+        <div id="routeTray" class="route-tray hidden">
+          <div class="route-info">
+            <strong id="routeCount">已选 0 个顺路免费点</strong>
+            <span id="routeNames" class="route-names"></span>
+          </div>
+          <div class="route-actions">
+            <button id="openRouteBtn" class="primary-btn small" data-i18n="openGmapsRoute">Google Maps 一键导航</button>
+            <button id="clearRouteBtn" class="ghost-btn small" data-i18n="clear">清空</button>
+          </div>
+        </div>
+
+        <!-- Spot Detail Drawer -->
+        <div id="detailDrawer" class="detail-drawer hidden" role="dialog" aria-modal="false">
+          <button id="closeDetailBtn" class="close-x" aria-label="Close">✕</button>
+          <div id="detailContent"></div>
+        </div>
+
+        <!-- Mobile View Switcher Floating Pill -->
+        <button id="mobileToggleBtn" class="mobile-toggle-btn">
+          <span id="mobileToggleLabel">查看列表 (0)</span>
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <!-- Submit New Free Spot Modal -->
+  <div id="submitModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 data-i18n="modalTitle">报料身边的免费点位</h2>
+          <p data-i18n="modalSub">分享试吃摊、社区冰箱、免费活动或教堂热餐，帮更多人省钱度日</p>
+        </div>
+        <button id="closeModalBtn" class="close-x">✕</button>
+      </div>
+
+      <form id="submitSpotForm" class="modal-form">
+        <div class="form-grid">
+          <div class="field full">
+            <label data-i18n="fName">点位名称 *</label>
+            <input name="name" required placeholder="例如：Pasadena 周六教会免费蔬果发放 / XX超市试吃台" />
+          </div>
+
+          <div class="field">
+            <label data-i18n="fCategory">衣食住行分类 *</label>
+            <select name="category" required>
+              <option value="food">🍔 食（试吃/免餐/蔬果/冰箱）</option>
+              <option value="forage">🍊 摘水果（公共果树/公园果园）</option>
+              <option value="clothing">👕 衣（免费衣物/美妆小样）</option>
+              <option value="housing">🏠 住（庇护所/免费露营/淋浴）</option>
+              <option value="transit">🚌 行（免费巴士/修车/交通券）</option>
+              <option value="public">📚 公共宝藏（图书馆/饮水/免费票）</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label data-i18n="fTier">资源属性分层 *</label>
+            <select name="tier" required>
+              <option value="perk">🟢 羊毛 & 公共福利（全民可用）</option>
+              <option value="sharing">🟡 社区反浪费共享（按需自取）</option>
+              <option value="aid">🔵 公益救助通道（低收入/遇困救助）</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label data-i18n="fThreshold">领取门槛 *</label>
+            <select name="threshold" required>
+              <option value="zero">零门槛直接拿</option>
+              <option value="app">需免费注册 App / 预约</option>
+              <option value="membership">需门店会员卡</option>
+              <option value="residency">可能需本地住址/ID</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label data-i18n="fHours">开放/发放时间</label>
+            <input name="hours" placeholder="例如：每周六 09:00–12:00" />
+          </div>
+
+          <div class="field full">
+            <label data-i18n="fAddress">位置（输入美国地址，或点右侧在地图选点）*</label>
+            <div class="addr-pick-row">
+              <input name="address" id="spotAddrInput" placeholder="例如：100 N Main St, Los Angeles, CA 90012" />
+              <button type="button" id="pickOnMapBtn" class="ghost-btn small">📍 地图选点</button>
+            </div>
+            <input type="hidden" name="lat" id="spotLatInput" />
+            <input type="hidden" name="lng" id="spotLngInput" />
+            <small id="pickedCoordHint" class="coord-hint"></small>
+          </div>
+
+          <div class="field full">
+            <label data-i18n="fOffer">免费能领到什么？ *</label>
+            <textarea name="offer" required rows="2" placeholder="写清楚能免费拿到什么，如：一箱新鲜蔬菜水果、2份热盒饭、免费咖啡..."></textarea>
+          </div>
+
+          <div class="field full">
+            <label data-i18n="fTips">避坑提示 / 领取攻略</label>
+            <input name="tips" placeholder="例如：建议9点半前去排队，自带环保购物袋" />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="ghost-btn" data-i18n="cancel">取消</button>
+          <button type="submit" class="primary-btn" data-i18n="publishSpot">发布到零元地图</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2026 US Survival Safety-Net Benefits Calculator Modal -->
+  <div id="benefitsModal" class="modal-backdrop hidden">
+    <div class="modal-card wide-modal">
+      <div class="modal-header">
+        <div>
+          <h2 data-i18n="benTitle">🛡️ 2026 美国大头生存补贴 30 秒自测</h2>
+          <p data-i18n="benSub">除了免费吃喝，帮你一键测出能省下数万美元的免费医保、食品券、电费直降 35% 与保障房抽签资格（不上传隐私，纯本地计算）</p>
+        </div>
+        <button id="closeBenefitsBtn" class="close-x">✕</button>
+      </div>
+
+      <div class="ben-inputs">
+        <div class="field">
+          <label data-i18n="benHouse">家庭人数</label>
+          <select id="benSize">
+            <option value="1" selected>1 人（单身）</option>
+            <option value="2">2 人</option>
+            <option value="3">3 人</option>
+            <option value="4">4 人</option>
+            <option value="5">5 人</option>
+            <option value="6">6 人</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label data-i18n="benRegion">所在地区</label>
+          <select id="benRegion">
+            <option value="bay" selected>加州硅谷/湾区（高消费区 AMI）</option>
+            <option value="ca">加州其他城市（LA / SD / Sac）</option>
+            <option value="us">美国其他州（联邦 FPL 基准）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label data-i18n="benIncome">当前年毛收入（美元 USD）</label>
+          <input id="benIncome" type="number" min="0" step="1000" value="30000" placeholder="例如 0 或 45000" />
+        </div>
+
+        <div class="field ben-zero-wrap">
+          <label>&nbsp;</label>
+          <button type="button" id="benZeroBtn" class="ghost-btn small">⚡ 目前失业 / 收入归零（$0）</button>
+        </div>
+      </div>
+
+      <div id="benResults" class="ben-results"></div>
+
+      <p class="ben-footnote" data-i18n="benFootnote">
+        依据 2026 HHS 联邦贫困线（1人 $15,960 / 4人 $33,000）、加州 2026–2027 PG&amp;E CARE 限额及 2026 Santa Clara County HUD 收入线测算，仅供快速自查，最终以官方申请页面为准。
+      </p>
+    </div>
+  </div>
+
+  <!-- Nonprofit Open-Source Support Modal (Route 3: Monthly Supporters + $2.99 App Support) -->
+  <div id="supportModal" class="modal-backdrop hidden">
+    <div class="modal-card wide-modal">
+      <div class="modal-header">
+        <div>
+          <h2 data-i18n="supTitle">❤️ 支持 ZeroMap 非营利开源计划</h2>
+          <p data-i18n="supSub">AI 时代的人类免费生活基础设施 — 网页永久 100% 免费、零隐私追踪、开源透明</p>
+        </div>
+        <button id="closeSupportBtn" class="close-x">✕</button>
+      </div>
+
+      <div class="impact-strip" id="impactStrip">
+        <div class="impact-box"><strong id="statSpots">—</strong><span data-i18n="statSpotsLbl">社区精选与报料点</span></div>
+        <div class="impact-box"><strong id="statCheckins">—</strong><span data-i18n="statCheckinsLbl">Waze 实时核验打卡</span></div>
+        <div class="impact-box"><strong id="statSupporters">—</strong><span data-i18n="statSupLbl">早期支持者与志愿者</span></div>
+      </div>
+
+      <div class="pledge-grid" id="pledgeGrid">
+        <button type="button" class="pledge-card" data-pledge="$3-once" data-role="donor">
+          <span class="pledge-price">$3</span>
+          <strong data-i18n="pCoffee">一次性请喝咖啡</strong>
+          <small data-i18n="pCoffeeSub">帮服务器多跑一周免费 API</small>
+        </button>
+        <button type="button" class="pledge-card active" data-pledge="$5-monthly" data-role="donor">
+          <span class="pledge-tag">推荐</span>
+          <span class="pledge-price">$5<small>/月</small></span>
+          <strong data-i18n="pMonthly">月捐守护者</strong>
+          <small data-i18n="pMonthlySub">像维基百科一样靠社区长期运转</small>
+        </button>
+        <button type="button" class="pledge-card" data-pledge="$2.99-app" data-role="app_waitlist">
+          <span class="pledge-price">$2.99</span>
+          <strong data-i18n="pApp">手机 App 支持版预约</strong>
+          <small data-i18n="pAppSub">学 Falling Fruit：网页免费，App 一次性小额支持</small>
+        </button>
+      </div>
+
+      <div class="pwa-install-banner">
+        <div>
+          <strong data-i18n="pwaTitle">📱 现在就能免费当手机 App 用（PWA）</strong>
+          <p data-i18n="pwaSub">iPhone Safari 点底部「分享 → 添加到主屏幕」，Android Chrome 点「安装应用」，零成本装到桌面！</p>
+        </div>
+        <button type="button" id="pwaInstallBtn" class="ghost-btn small hidden">一键安装</button>
+      </div>
+
+      <form id="supporterForm" class="supporter-form">
+        <h4 data-i18n="supFormTitle">留下邮箱：开通免税月捐 / App 上线 / 成为本城志愿维护员时通知你</h4>
+        <div class="form-grid">
+          <div class="field">
+            <label>参与方式</label>
+            <select name="role" id="supRoleSelect">
+              <option value="donor">❤️ 我愿意小额月捐/一次性支持</option>
+              <option value="app_waitlist">📱 预约 $2.99 iOS/Android App 支持版</option>
+              <option value="volunteer">🌱 申请当城市志愿维护员/开发者</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>所在城市（选填）</label>
+            <input name="city" placeholder="例如：Santa Clara / LA / NYC" />
+          </div>
+          <div class="field full">
+            <label>联系邮箱 *</label>
+            <input name="email" type="email" required placeholder="you@example.com" />
+          </div>
+          <div class="field full">
+            <label>想补充的城市果树、免费点位或建议（选填）</label>
+            <input name="note" placeholder="比如：希望接入西雅图/奥斯汀市政果树库..." />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="externalDonateBtn" class="ghost-btn hidden">前往赞助页面 ↗</button>
+          <button type="submit" class="primary-btn" data-i18n="supSubmit">加入 ZeroMap 支持者名单</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script>window.ZEROMAP_STATIC_MODE = true;</script>
+  <script src="./client_engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

@@ -4,6 +4,8 @@
 >
 > 输入任意美国地址或邮编，一键发现身边的免费试吃、市政公共果树、公开教堂发菜、免费衣物、庇护所、公立图书馆通票与 2026 美国大头生存补贴资格。
 
+**🌐 Live Public Web App (Zero-Server GitHub Pages):** https://shadyupup.github.io/zeromap/
+
 [![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/Shadyupup/zeromap)
 
 ---

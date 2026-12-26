@@ -271,12 +271,23 @@ async function performSearch(opts = {}) {
   }
 
   try {
-    const resp = await fetch(`/api/search?${params.toString()}`);
-    if (!resp.ok) {
-      const err = await resp.json().catch(() => ({}));
-      throw new Error(err.detail || "Search failed");
+    let data;
+    if (window.ZEROMAP_STATIC_MODE && window.ZeroMapEngine) {
+      data = await window.ZeroMapEngine.search({
+        q: opts.q != null ? opts.q : document.getElementById("addressInput").value,
+        magicKey: opts.magicKey || "",
+        lat: opts.lat,
+        lng: opts.lng,
+        radiusMiles: state.radiusMiles,
+      });
+    } else {
+      const resp = await fetch(`/api/search?${params.toString()}`);
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({}));
+        throw new Error(err.detail || "Search failed");
+      }
+      data = await resp.json();
     }
-    const data = await resp.json();
     state.location = data.location;
     state.allSpots = data.spots || [];
     state.radarLinks = data.radar_links || [];
@@ -600,12 +611,17 @@ function openDetailDrawer(sp) {
   document.getElementById("ciSubmitBtn").addEventListener("click", async () => {
     const note = document.getElementById("ciNoteInput").value.trim();
     try {
-      const r = await fetch(`/api/spots/${encodeURIComponent(sp.id)}/checkin`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: pickedStatus, note }),
-      });
-      const res = await r.json();
+      let res;
+      if (window.ZEROMAP_STATIC_MODE && window.ZeroMapEngine) {
+        res = window.ZeroMapEngine.addCheckin(sp.id, pickedStatus, note);
+      } else {
+        const r = await fetch(`/api/spots/${encodeURIComponent(sp.id)}/checkin`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: pickedStatus, note }),
+        });
+        res = await r.json();
+      }
       if (res.ok) {
         sp.live_status = res.live_status;
         showToast(state.lang === "zh" ? "✅ 实时状态已更新，感谢帮大家避坑！" : "✅ Live status updated!");
@@ -701,9 +717,14 @@ async function fetchSuggestions(val) {
     return;
   }
   try {
-    const r = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`);
-    const data = await r.json();
-    const items = data.suggestions || [];
+    let items;
+    if (window.ZEROMAP_STATIC_MODE && window.ZeroMapEngine) {
+      items = await window.ZeroMapEngine.suggestAddresses(q);
+    } else {
+      const r = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`);
+      const data = await r.json();
+      items = data.suggestions || [];
+    }
     const dd = document.getElementById("suggestDropdown");
     if (!items.length) {
       hideSuggestions();
@@ -822,8 +843,12 @@ function bindEvents() {
   });
 
   document.getElementById("exportKmlBtn").addEventListener("click", () => {
-    const url = `/api/export.kml?lat=${state.location.lat}&lng=${state.location.lng}&radius_miles=${state.radiusMiles}`;
-    window.location.href = url;
+    if (window.ZEROMAP_STATIC_MODE && window.ZeroMapEngine) {
+      window.ZeroMapEngine.downloadKml(state.filteredSpots.length ? state.filteredSpots : state.allSpots, state.location);
+    } else {
+      const url = `/api/export.kml?lat=${state.location.lat}&lng=${state.location.lng}&radius_miles=${state.radiusMiles}`;
+      window.location.href = url;
+    }
     showToast(
       state.lang === "zh"
         ? "📥 已开始下载 KML 图层，可直接在 mymaps.google.com 导入到手机 Google Maps！"
@@ -877,13 +902,18 @@ function bindEvents() {
       lng: fd.get("lng") ? Number(fd.get("lng")) : null,
     };
     try {
-      const r = await fetch("/api/spots", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const res = await r.json();
-      if (!r.ok) throw new Error(res.detail || "提交失败");
+      let res;
+      if (window.ZEROMAP_STATIC_MODE && window.ZeroMapEngine) {
+        res = await window.ZeroMapEngine.createSpot(body);
+      } else {
+        const r = await fetch("/api/spots", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        res = await r.json();
+        if (!r.ok) throw new Error(res.detail || "提交失败");
+      }
       closeModal();
       e.target.reset();
       document.getElementById("pickedCoordHint").textContent = "";
@@ -949,19 +979,25 @@ function bindEvents() {
     e.preventDefault();
     const fd = new FormData(e.target);
     try {
-      const r = await fetch("/api/supporters", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          role: fd.get("role"),
-          email: fd.get("email"),
-          city: fd.get("city") || state.location.city || "",
-          tier_pledge: selectedPledge,
-          note: fd.get("note") || "",
-        }),
-      });
-      const res = await r.json();
-      if (!r.ok) throw new Error(res.detail || "提交失败");
+      const payload = {
+        role: fd.get("role"),
+        email: fd.get("email"),
+        city: fd.get("city") || state.location.city || "",
+        tier_pledge: selectedPledge,
+        note: fd.get("note") || "",
+      };
+      let res;
+      if (window.ZEROMAP_STATIC_MODE && window.ZeroMapEngine) {
+        res = window.ZeroMapEngine.addSupporter(payload);
+      } else {
+        const r = await fetch("/api/supporters", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        res = await r.json();
+        if (!r.ok) throw new Error(res.detail || "提交失败");
+      }
       e.target.reset();
       updateImpactDOM(res.stats);
       showToast(state.lang === "zh" ? "❤️ 感谢支持！你已加入 ZeroMap 开源公益早期支持者名单" : "❤️ Thank you for backing ZeroMap!");
@@ -1058,6 +1094,10 @@ function updateImpactDOM(stats) {
 
 async function loadImpactStats() {
   try {
+    if (window.ZEROMAP_STATIC_MODE && window.ZeroMapEngine) {
+      updateImpactDOM(window.ZeroMapEngine.getImpactStats().stats);
+      return;
+    }
     const r = await fetch("/api/impact");
     const d = await r.json();
     if (d.ok) updateImpactDOM(d.stats);
@@ -1084,7 +1124,7 @@ window.addEventListener("beforeinstallprompt", (e) => {
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js").catch(() => {});
+    navigator.serviceWorker.register(window.ZEROMAP_STATIC_MODE ? "./sw.js" : "/sw.js").catch(() => {});
   });
 }
 

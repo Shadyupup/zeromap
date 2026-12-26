@@ -6,7 +6,7 @@
   "permissions": ["sidePanel", "tabs"],
   "host_permissions": [
     "https://www.google.com/maps/*",
-    "http://127.0.0.1:8787/*"
+    "https://shadyupup.github.io/*"
   ],
   "background": {
     "service_worker": "background.js"
